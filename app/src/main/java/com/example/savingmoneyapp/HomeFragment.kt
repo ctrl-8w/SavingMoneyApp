@@ -14,6 +14,8 @@ import com.google.android.material.textfield.TextInputEditText
 import com.google.android.material.textfield.TextInputLayout
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import android.graphics.Color
+import kotlin.math.abs
 
 class HomeFragment : Fragment(R.layout.fragment_home) {
 
@@ -32,11 +34,30 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
             }
         }
 
-        // 残金が変わるたびに、表示を更新する
+
+        val monthIncome = view.findViewById<TextView>(R.id.monthIncome)
+        val monthExpense = view.findViewById<TextView>(R.id.monthExpense)
+        val monthNet = view.findViewById<TextView>(R.id.monthNet)
+
+// 画面に表示されている間、残金と今月の集計を、更新し続ける
         viewLifecycleOwner.lifecycleScope.launch {
             viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
-                viewModel.balance.collect { balance ->
-                    lastMoney.text = "%,d".format(balance)
+                launch {
+                    viewModel.balance.collect { balance ->
+                        lastMoney.text = "%,d".format(balance)
+                    }
+                }
+                launch {
+                    viewModel.thisMonth.collect { summary ->
+                        monthIncome.text = "%,d円".format(summary.income)
+                        monthExpense.text = "%,d円".format(summary.expense)
+
+                        val net = summary.income - summary.expense
+                        monthNet.text = (if (net >= 0) "+%,d円" else "-%,d円").format(abs(net))
+                        monthNet.setTextColor(
+                            Color.parseColor(if (net >= 0) "#4CAF50" else "#F44336")
+                        )
+                    }
                 }
             }
         }
